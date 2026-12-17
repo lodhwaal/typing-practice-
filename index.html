@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101522">
+  <meta name="description" content="A free, focused typing practice tool. Train with exam-style passages, track your speed, and sharpen your accuracy.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23c9f27a'/%3E%3Ctext x='12' y='45' font-size='42' font-family='monospace' font-weight='bold' fill='%23141a12'%3ET.%3C/text%3E%3C/svg%3E">
+  <title>TypoMock — Typing practice, your way</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101522;
+      --surface: #181f2e;
+      --surface-raised: #1e2737;
+      --line: #30394a;
+      --text: #f0f3f8;
+      --muted: #9aa5b7;
+      --lime: #c9f27a;
+      --lime-dark: #23321c;
+      --red: #ff8585;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    * { box-sizing: border-box; }
+    body { min-width: 320px; min-height: 100vh; margin: 0; background: var(--bg); color: var(--text); }
+    button, select, textarea { font: inherit; }
+    button, select { color: inherit; }
+    button:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--lime);
+      outline-offset: 3px;
+    }
+    button { cursor: pointer; }
+    .shell { width: min(100% - 40px, 1040px); margin-inline: auto; }
+    .topbar { height: 72px; border-bottom: 1px solid rgba(255,255,255,.07); }
+    .topbar-inner { height: 100%; display: flex; justify-content: space-between; align-items: center; }
+    .brand { display: inline-flex; gap: 11px; align-items: center; color: var(--text); text-decoration: none; font-size: 19px; font-weight: 750; letter-spacing: -.6px; }
+    .brand-mark { width: 31px; height: 31px; display: grid; place-items: center; border-radius: 9px; background: var(--lime); color: #141a12; font-family: var(--mono); font-size: 15px; font-weight: 800; }
+    .top-note { color: var(--muted); font-size: 12px; }
+    main { padding-block: 51px 70px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--lime); font-size: 11px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; }
+    .eyebrow::before { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); content: ""; }
+    .hero { display: flex; justify-content: space-between; gap: 30px; align-items: end; margin-bottom: 30px; }
+    h1 { margin: 10px 0 0; font-size: clamp(32px, 5vw, 48px); line-height: 1.08; letter-spacing: -2px; }
+    .hero p { margin: 12px 0 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
+    .best-chip { flex: 0 0 auto; margin-bottom: 5px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); font-size: 12px; }
+    .best-chip strong { margin-left: 5px; color: var(--lime); font-family: var(--mono); font-size: 14px; }
+    .card { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+    .setup-card { padding: 22px; }
+    .controls { display: grid; grid-template-columns: 1.3fr 1.7fr .8fr auto; gap: 13px; align-items: end; }
+    .field label { display: block; margin-bottom: 8px; color: #bdc5d2; font-size: 12px; font-weight: 600; }
+    select { width: 100%; height: 43px; padding: 0 34px 0 12px; border: 1px solid var(--line); border-radius: 9px; background-color: var(--surface-raised); }
+    .icon-button, .primary-button, .quiet-button { min-height: 43px; padding: 0 15px; border: 1px solid transparent; border-radius: 9px; font-size: 13px; font-weight: 650; transition: background .15s, border-color .15s, transform .15s; }
+    .icon-button:hover, .quiet-button:hover { border-color: #576175; background: #283246; }
+    .icon-button, .quiet-button { border-color: var(--line); background: transparent; color: var(--text); }
+    .primary-button { background: var(--lime); color: #182013; }
+    .primary-button:hover:not(:disabled) { background: #d7ff8b; transform: translateY(-1px); }
+    .primary-button:disabled { cursor: not-allowed; opacity: .48; }
+    .passage-label { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin: 20px 0 9px; color: #bdc5d2; font-size: 12px; font-weight: 600; }
+    .passage-label span:last-child { color: var(--muted); font-weight: 400; }
+    .passage-input { width: 100%; min-height: 130px; max-height: 290px; resize: vertical; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #131a27; color: var(--text); font-size: 14px; line-height: 1.8; }
+    .passage-input::placeholder { color: #737e90; }
+    .setup-footer { display: flex; justify-content: space-between; gap: 16px; align-items: center; margin-top: 15px; }
+    .setup-hint { color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .setup-actions { display: flex; gap: 10px; align-items: center; }
+    .custom-duration { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .custom-duration select { width: 74px; }
+    .practice-card { margin-top: 17px; padding: 19px 22px 22px; }
+    .practice-top { display: flex; justify-content: space-between; gap: 15px; align-items: center; margin-bottom: 15px; }
+    .practice-top h2, .section-heading h2 { margin: 0; font-size: 14px; font-weight: 650; }
+    .practice-top span, .section-heading p { color: var(--muted); font-size: 11px; }
+    .given-passage { margin-bottom: 12px; padding: 13px 15px; border: 1px solid var(--line); border-radius: 9px; background: #131a27; color: #c4ccda; font-size: 13px; line-height: 1.8; }
+    .typing-area { position: relative; }
+    .typing-input { display: block; width: 100%; min-height: 160px; resize: vertical; padding: 19px; border: 1px solid var(--line); border-radius: 11px; background: #131a27; color: var(--text); caret-color: var(--lime); font-family: var(--mono); font-size: 15px; line-height: 1.95; }
+    .typing-input::placeholder { color: #778194; }
+    .typing-input:disabled { opacity: .7; }
+    .timer-hud { position: absolute; top: 12px; right: 12px; display: flex; gap: 7px; align-items: center; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: #192130; color: var(--muted); font-size: 11px; pointer-events: none; }
+    .timer-hud strong { color: var(--text); font-family: var(--mono); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .timer-hud.urgent strong { color: var(--red); }
+    .practice-actions { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-top: 13px; }
+    .status { min-height: 20px; color: var(--muted); font-size: 11px; }
+    .status.error { color: var(--red); }
+    .results { margin-top: 20px; }
+    .results-heading { display: flex; justify-content: space-between; gap: 16px; align-items: start; margin-bottom: 15px; }
+    .results-heading h2 { margin: 0; font-size: 17px; letter-spacing: -.3px; }
+    .results-heading p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .metric { padding: 17px; }
+    .metric span { color: var(--muted); font-size: 11px; }
+    .metric strong { display: block; margin-top: 8px; font-family: var(--mono); font-size: 25px; letter-spacing: -1px; }
+    .metric.featured { border-color: #405831; background: linear-gradient(145deg, #1d2a20, #181f2e 75%); }
+    .metric.featured strong { color: var(--lime); }
+    .comparison { margin-top: 12px; padding: 18px; }
+    .comparison-heading { display: flex; justify-content: space-between; gap: 15px; align-items: center; margin-bottom: 12px; }
+    .comparison-heading h3 { margin: 0; font-size: 12px; font-weight: 650; }
+    .legend { color: var(--muted); font-size: 10px; }
+    .diff { max-height: 235px; overflow: auto; padding: 12px; border-radius: 8px; background: #131a27; color: #c0c8d5; font-family: var(--mono); font-size: 12px; line-height: 1.9; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .diff .wrong { border-radius: 2px; background: #532b37; color: #ffb0b0; }
+    .diff .extra { border-radius: 2px; background: #423666; color: #d0c0ff; }
+    .diff .missing { border-bottom: 1px solid #e8bd68; color: #e8bd68; }
+    .history { margin-top: 28px; }
+    .section-heading { display: flex; justify-content: space-between; gap: 15px; align-items: center; margin-bottom: 12px; }
+    .section-heading p { margin: 5px 0 0; }
+    .quiet-button { min-height: 33px; padding: 0 11px; font-size: 11px; }
+    .history-card { overflow: hidden; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
+    th { padding: 12px 15px; background: #1c2534; color: var(--muted); font-size: 10px; font-weight: 600; }
+    td { padding: 12px 15px; border-top: 1px solid rgba(255,255,255,.055); color: #c6ceda; font-size: 11px; }
+    td.numeric { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .empty-history { padding: 23px; color: var(--muted); font-size: 12px; text-align: center; }
+    .footnote { margin: 14px 0 0; color: #778194; font-size: 10px; line-height: 1.6; }
+    footer { padding-block: 18px 26px; border-top: 1px solid rgba(255,255,255,.07); color: #7d8798; font-size: 11px; text-align: center; }
+    [hidden] { display: none !important; }
+
+    @media (max-width: 760px) {
+      .shell { width: min(100% - 28px, 600px); }
+      .topbar { height: 62px; }
+      .top-note { max-width: 135px; text-align: right; }
+      main { padding-block: 32px 48px; }
+      .hero { align-items: start; }
+      .best-chip { margin-top: 5px; }
+      .controls { grid-template-columns: 1fr 1fr; }
+      .setup-actions { justify-content: end; }
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+      .practice-card, .setup-card { padding: 17px; }
+      .typing-input { min-height: 145px; padding: 15px; font-size: 13px; }
+    }
+    @media (max-width: 470px) {
+      .hero { display: block; }
+      .best-chip { display: inline-block; margin-top: 15px; }
+      .controls { grid-template-columns: 1fr; }
+      .setup-footer { align-items: start; flex-direction: column; }
+      .setup-actions { width: 100%; justify-content: space-between; }
+      .practice-top { align-items: start; flex-direction: column; gap: 5px; }
+      .timer-hud { top: 8px; right: 8px; }
+      .typing-input { padding-top: 43px; }
+      .practice-actions { align-items: start; flex-direction: column; }
+      .practice-actions .primary-button { width: 100%; }
+      .metric { padding: 13px; }
+      .metric strong { font-size: 21px; }
+      .comparison { padding: 13px; }
+      .legend { text-align: right; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="#" aria-label="TypoMock home">
+        <span class="brand-mark" aria-hidden="true">T.</span>
+        <span>TypoMock</span>
+      </a>
+      <span class="top-note">A little practice. A lot of progress.</span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="page-title">
+      <div>
+        <span class="eyebrow">Your typing practice room</span>
+        <h1 id="page-title">Find your flow.</h1>
+        <p>Settle in, pick a passage, and see how far your practice takes you.</p>
+      </div>
+      <div class="best-chip">Personal best <strong id="personal-best">— WPM</strong></div>
+    </section>
+
+    <section class="card setup-card" aria-label="Test setup">
+      <div class="controls">
+        <div class="field">
+          <label for="preset">Practice style</label>
+          <select id="preset">
+            <option value="exam">Exam practice</option>
+            <option value="everyday">Everyday typing</option>
+            <option value="focus">Accuracy focus</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="pick">Passage</label>
+          <select id="pick"></select>
+        </div>
+        <div class="field">
+          <label for="duration">Time limit</label>
+          <select id="duration">
+            <option value="1">1 minute</option>
+            <option value="3">3 minutes</option>
+            <option value="5" selected>5 minutes</option>
+            <option value="10">10 minutes</option>
+            <option value="15">15 minutes</option>
+          </select>
+        </div>
+        <button class="icon-button" id="random" type="button" aria-label="Choose a random passage">↻ &nbsp;Surprise me</button>
+      </div>
+      <div class="passage-label">
+        <label for="source">Your passage <span style="font-weight:400">(editable)</span></label>
+        <span id="count">0 characters</span>
+      </div>
+      <textarea class="passage-input" id="source" maxlength="4000" placeholder="Choose a passage or paste your own to make it yours." spellcheck="false"></textarea>
+      <div class="setup-footer">
+        <span class="setup-hint">Make it your own: choose a passage, or paste your own text.<br>Backspace is enabled. Copy and paste are off during a test.</span>
+        <div class="setup-actions">
+          <label class="custom-duration"><input id="backspace" type="checkbox" checked> Allow corrections</label>
+          <button class="primary-button" id="start" type="button">Start practice&nbsp; →</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card practice-card" aria-label="Typing practice">
+      <div class="practice-top">
+        <h2 id="practice-title">Ready when you are</h2>
+        <span id="practice-instruction">Your passage will appear above. Start whenever you feel ready.</span>
+      </div>
+      <div class="given-passage" id="given-passage" hidden></div>
+      <div class="typing-area">
+        <textarea class="typing-input" id="typing" maxlength="4000" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" aria-label="Type the passage here" placeholder="Your typing goes here…" disabled></textarea>
+        <div class="timer-hud" id="timer-hud" aria-live="polite">
+          <span id="timer-caption">Ready</span><strong id="clock">05:00</strong>
+        </div>
+      </div>
+      <div class="practice-actions">
+        <span class="status" id="status" aria-live="polite">Choose a passage above to begin.</span>
+        <button class="primary-button" id="submit" type="button" disabled>Finish practice</button>
+      </div>
+    </section>
+
+    <section class="results" id="results" hidden aria-live="polite">
+      <div class="results-heading">
+        <div><h2 id="result-title">Nice work showing up.</h2><p id="result-summary"></p></div>
+        <button class="quiet-button" id="again" type="button">Practice again</button>
+      </div>
+      <div class="metrics" id="metrics"></div>
+      <div class="card comparison">
+        <div class="comparison-heading">
+          <h3>A closer look</h3>
+          <span class="legend">Pink: typo &nbsp;·&nbsp; Gold: missed &nbsp;·&nbsp; Purple: extra</span>
+        </div>
+        <div class="diff" id="diff" aria-label="Comparison of your typing with the original passage"></div>
+      </div>
+      <p class="footnote">Practice estimates use character-level edit distance; net WPM subtracts character errors from characters typed. This is a practice tool, not an official exam score. Any exam-specific target is approximate; check the current recruitment notice.</p>
+    </section>
+
+    <section class="history" aria-labelledby="history-title">
+      <div class="section-heading">
+        <div><h2 id="history-title">Your recent practice</h2><p>Saved on this device, just for you.</p></div>
+        <button class="quiet-button" id="clear" type="button" hidden>Clear history</button>
+      </div>
+      <div class="card history-card">
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Date</th><th>Practice style</th><th>Gross WPM</th><th>Net WPM</th><th>Accuracy</th></tr></thead>
+            <tbody id="records"></tbody>
+          </table>
+        </div>
+        <div class="empty-history" id="empty-history">Your first practice session will show up here.</div>
+      </div>
+    </section>
+  </main>
+  <footer>Free to use, no account needed. Your history stays in this browser.</footer>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const $ = id => document.getElementById(id);
+      const presets = {
+        exam: {
+          name: "Exam practice",
+          passages: [
+            {
+              title: "Public libraries",
+              text: "Public libraries provide an important service to people of all ages. They offer books, newspapers, computers and a quiet place to study. A good library welcomes every member of the community and makes information easy to find. Librarians help visitors discover useful materials and develop a lifelong love of learning. Local schools can work with libraries to support children who need extra help with reading. With thoughtful planning and regular support, libraries can open doors to knowledge and create stronger communities."
+            },
+            {
+              title: "Road safety",
+              text: "Road safety depends on the choices we make every day. Drivers should follow speed limits, wear seat belts and keep their attention on the road. People walking should use marked crossings and stay alert near traffic. Cyclists are safer when they wear a helmet and make themselves easy to see. Clear signs, well maintained roads and careful planning help protect everyone. When all road users show patience and respect, journeys become safer for families, workers and visitors."
+            },
+            {
+              title: "Water conservation",
+              text: "Clean water is essential for health, farming and the growth of every community. We can all help conserve it by fixing leaking taps, turning off the water while brushing our teeth and collecting rainwater when possible. Farmers can use efficient irrigation methods that deliver water directly to plant roots. Communities can protect local ponds, rivers and wells from pollution. Small steps, repeated every day, can make a meaningful difference and help ensure that future generations have the water they need."
+            },
+            {
+              title: "Public health",
+              text: "Healthy communities begin with access to reliable information and basic health services. Regular check-ups can help identify health concerns early, while good nutrition, exercise and enough sleep support overall wellbeing. Clean drinking water and safe surroundings also play an important role. Local health workers help families understand when and where to seek care. When communities share accurate information and support one another, people are better able to make informed choices for themselves and their families."
+            },
+            {
+              title: "Digital services",
+              text: "Digital public services can make routine tasks easier and more convenient. People may be able to submit an application, check its progress or find useful information without travelling to an office. Services should be simple to use, work well on mobile phones and protect personal information. Clear instructions can help people who are using an online service for the first time. Local support remains important for anyone who needs assistance. Reliable technology and thoughtful design can help make public services more accessible."
+            }
+          ]
+        },
+        everyday: {
+          name: "Everyday typing",
+          passages: [
+            {
+              title: "A morning routine",
+              text: "A calm morning can set a positive tone for the rest of the day. I like to open the curtains, make a cup of tea and take a few minutes to plan what needs to be done. A short walk in the fresh air helps me feel awake and ready to begin. There is no perfect routine that works for everyone. The best habits are the ones that fit naturally into your life and give you a little more time to focus."
+            },
+            {
+              title: "A note to a friend",
+              text: "Hi! I hope you have been well. I was thinking about our last visit and wanted to say thank you for making the time to meet. It was lovely to catch up, share a meal and hear what you have been working on lately. Let me know when you are free next week. We could visit the new market or find a quiet place to talk. There is no rush to decide; just send me a message when you have a moment."
+            },
+            {
+              title: "A walk outdoors",
+              text: "Taking a walk is a simple way to notice the small details around us. In the early morning, the streets are quieter and the air feels fresh. A neighbour waves from across the road, and birds gather in the branches above a garden wall. I usually choose a different route each week. It keeps the walk interesting and helps me discover places I have not seen before. By the time I get home, I feel more relaxed and ready for the day."
+            },
+            {
+              title: "Planning a weekend",
+              text: "A good weekend does not have to be busy. Sometimes it is enough to finish a few small tasks, prepare a favourite meal and leave some time for rest. If the weather is pleasant, a visit to a local park can be a welcome change of pace. It also helps to keep plans flexible so there is room for an unexpected invitation. A little time away from the usual schedule can leave us feeling refreshed and ready for Monday."
+            },
+            {
+              title: "Learning something new",
+              text: "Learning a new skill takes patience, practice and a willingness to make mistakes. It helps to start with a small goal that feels manageable. Regular short practice sessions can be more useful than trying to learn everything at once. When something feels difficult, taking a break and returning later can make a difference. Progress is not always easy to notice from one day to the next, but every attempt is a step forward. Curiosity makes the process more enjoyable."
+            }
+          ]
+        },
+        focus: {
+          name: "Accuracy focus",
+          passages: [
+            {
+              title: "Clear communication",
+              text: "Clear communication begins with careful listening. Before replying, take a moment to understand what the other person is saying. Use simple words, explain unfamiliar terms and ask a question if something is unclear. A short, thoughtful message is often more helpful than a long one. When sharing instructions, put the steps in the order they should be followed. A little attention to detail can prevent misunderstandings and help everyone feel included."
+            },
+            {
+              title: "Healthy habits",
+              text: "Small, consistent habits can have a lasting effect on our wellbeing. Drinking water throughout the day, eating a variety of foods and taking regular breaks can help us feel our best. A daily routine does not need to be complicated. Choose one change that seems realistic and give it time to become familiar. If a plan does not work, adjust it instead of giving up. Everyone has different needs, so it is important to find an approach that feels right for you."
+            },
+            {
+              title: "Keeping records",
+              text: "Accurate records help organisations make sound decisions and provide better services. Each entry should be clear, complete and easy to check later. Information should be handled responsibly and shared only with authorised people. A consistent method for naming and storing files can save time when a document is needed. It is also important to review records regularly and correct errors promptly. Careful record keeping supports accountability and helps maintain the trust of the people a service is intended to help."
+            },
+            {
+              title: "A greener neighbourhood",
+              text: "A greener neighbourhood is built through many small acts of care. Residents can plant native flowers, keep shared spaces clean and sort recyclable materials correctly. Trees provide shade and offer shelter to birds and other wildlife. Community gardens create opportunities for neighbours to work together and share fresh produce. Local councils can support these efforts by providing useful information and maintaining public spaces. When people take pride in their surroundings, the whole neighbourhood benefits."
+            },
+            {
+              title: "Making a budget",
+              text: "A simple budget helps you understand where your money goes. Start by noting your regular income and essential costs, such as housing, food and transport. Then consider the expenses that change from month to month. Setting aside a small amount for unexpected costs can provide peace of mind. A budget is a guide, not a test, and it can be updated as circumstances change. Reviewing it regularly makes it easier to plan ahead and make confident choices."
+            }
+          ]
+        }
+      };
+
+      const state = { active: false, startedAt: 0, deadline: 0, interval: null, backspaces: 0, history: [] };
+      const HISTORY_KEY = "typomock-history-v1";
+
+      try {
+        const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+        if (Array.isArray(saved)) state.history = saved.filter(row =>
+          row && typeof row.date === "string" && typeof row.style === "string" &&
+          Number.isFinite(row.gross) && Number.isFinite(row.net) && Number.isFinite(row.accuracy)
+        ).slice(0, 12);
+      } catch {
+        state.history = [];
+        $("status").textContent = "Saved history could not be read in this browser.";
+        $("status").classList.add("error");
+      }
+
+      function currentPreset() {
+        return presets[$("preset").value] || presets.exam;
+      }
+
+      function currentPassages() {
+        return currentPreset().passages;
+      }
+
+      function selectedPassage() {
+        return currentPassages()[Number($("pick").value)] || currentPassages()[0];
+      }
+
+      function updatePassages(selectIndex = 0) {
+        const pick = $("pick");
+        pick.replaceChildren();
+        currentPassages().forEach((passage, index) => {
+          const option = document.createElement("option");
+          option.value = String(index);
+          option.textContent = passage.title;
+          pick.append(option);
+        });
+        pick.value = String(selectIndex);
+        $("source").value = selectedPassage().text;
+        updateCount();
+      }
+
+      function updateCount() {
+        const length = $("source").value.length;
+        $("count").textContent = `${length.toLocaleString()} character${length === 1 ? "" : "s"}`;
+        $("start").disabled = !Boolean($("source").value.trim());
+      }
+
+      function formatTime(seconds) {
+        const remaining = Math.max(0, Math.ceil(seconds));
+        return `${String(Math.floor(remaining / 60)).padStart(2, "0")}:${String(remaining % 60).padStart(2, "0")}`;
+      }
+
+      function renderClock() {
+        const remaining = Math.max(0, (state.deadline - Date.now()) / 1000);
+        $("clock").textContent = formatTime(remaining);
+        $("timer-hud").classList.toggle("urgent", remaining <= 10 && state.active);
+        if (remaining <= 0 && state.active) finishTest("Time is up.");
+      }
+
+      function startTest() {
+        const reference = $("source").value.trim();
+        if (!reference) {
+          $("source").focus();
+          return;
+        }
+        state.active = true;
+        state.backspaces = 0;
+        state.startedAt = Date.now();
+        state.deadline = state.startedAt + Number($("duration").value) * 60_000;
+        $("typing").value = "";
+        $("typing").disabled = false;
+        $("source").disabled = true;
+        $("pick").disabled = true;
+        $("preset").disabled = true;
+        $("duration").disabled = true;
+        $("random").disabled = true;
+        $("backspace").disabled = true;
+        $("typing").dataset.reference = reference;
+        $("typing").dataset.backspace = String($("backspace").checked);
+        $("given-passage").textContent = reference;
+        $("given-passage").hidden = false;
+        $("practice-title").textContent = `${currentPreset().name} · ${selectedPassage().title}`;
+        $("practice-instruction").textContent = "Take a breath, then type the passage as accurately as you can.";
+        $("timer-caption").textContent = "Time left";
+        $("submit").disabled = false;
+        $("status").classList.remove("error");
+        $("status").textContent = "0 characters typed";
+        $("results").hidden = true;
+        $("clock").textContent = formatTime(Number($("duration").value) * 60);
+        $("timer-hud").classList.remove("urgent");
+        $("typing").focus();
+        state.interval = window.setInterval(renderClock, 200);
+      }
+
+      function editDistancePrefix(reference, typed) {
+        let previous = new Uint16Array(typed.length + 1);
+        let current = new Uint16Array(typed.length + 1);
+        for (let j = 0; j <= typed.length; j++) previous[j] = j;
+
+        let best = { errors: typed.length, end: 0 };
+        for (let i = 1; i <= reference.length; i++) {
+          current[0] = i;
+          for (let j = 1; j <= typed.length; j++) {
+            current[j] = Math.min(
+              previous[j] + 1,
+              current[j - 1] + 1,
+              previous[j - 1] + (reference.charCodeAt(i - 1) === typed.charCodeAt(j - 1) ? 0 : 1)
+            );
+          }
+          if (current[typed.length] < best.errors ||
+              (current[typed.length] === best.errors && Math.abs(i - typed.length) < Math.abs(best.end - typed.length))) {
+            best = { errors: current[typed.length], end: i };
+          }
+          [previous, current] = [current, previous];
+        }
+        return best;
+      }
+
+      function alignWords(reference, typed) {
+        const rows = reference.length + 1;
+        const cols = typed.length + 1;
+        const dp = Array.from({ length: rows }, () => new Uint16Array(cols));
+        for (let i = 0; i < rows; i++) dp[i][0] = i;
+        for (let j = 0; j < cols; j++) dp[0][j] = j;
+        for (let i = 1; i < rows; i++) {
+          for (let j = 1; j < cols; j++) {
+            dp[i][j] = Math.min(
+              dp[i - 1][j] + 1,
+              dp[i][j - 1] + 1,
+              dp[i - 1][j - 1] + (reference[i - 1] === typed[j - 1] ? 0 : 1)
+            );
+          }
+        }
+        let i = reference.length;
+        let j = typed.length;
+        const operations = [];
+        while (i > 0 || j > 0) {
+          const cost = dp[i][j];
+          if (i > 0 && j > 0 && cost === dp[i - 1][j - 1] + (reference[i - 1] === typed[j - 1] ? 0 : 1)) {
+            operations.push({ type: reference[i - 1] === typed[j - 1] ? "ok" : "wrong", reference: reference[--i], typed: typed[--j] });
+          } else if (i > 0 && cost === dp[i - 1][j] + 1) {
+            operations.push({ type: "missing", reference: reference[--i], typed: "" });
+          } else {
+            operations.push({ type: "extra", reference: "", typed: typed[--j] });
+          }
+        }
+        return operations.reverse();
+      }
+
+      function renderDiff(reference, typed, attemptedEnd) {
+        const referenceWords = reference.trim().split(/\s+/).filter(Boolean);
+        const typedWords = typed.trim().split(/\s+/).filter(Boolean);
+        const matchedReference = reference.slice(0, attemptedEnd).trim().split(/\s+/).filter(Boolean);
+        const operations = alignWords(matchedReference, typedWords);
+        const fragment = document.createDocumentFragment();
+        const add = (value, type) => {
+          if (!value) return;
+          const span = document.createElement("span");
+          span.className = type;
+          span.textContent = value;
+          fragment.append(span, document.createTextNode(" "));
+        };
+        for (const operation of operations) {
+          add(operation.type === "extra" ? "" : operation.reference, operation.type);
+          if (operation.type === "extra") add(operation.typed, operation.type);
+        }
+        const remainingWords = referenceWords.slice(matchedReference.length);
+        for (const word of remainingWords) add(word, "missing");
+        if (!referenceWords.length) fragment.append(document.createTextNode("Your passage is empty."));
+        $("diff").replaceChildren(fragment);
+      }
+
+      function saveHistory() {
+        try {
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history));
+        } catch {
+          $("status").textContent = "History could not be saved in this browser.";
+          $("status").classList.add("error");
+        }
+      }
+
+      function renderHistory() {
+        const records = $("records");
+        records.replaceChildren();
+        $("empty-history").hidden = state.history.length > 0;
+        $("clear").hidden = state.history.length === 0;
+        for (const result of state.history) {
+          const row = document.createElement("tr");
+          const values = [
+            { value: result.date, className: "" },
+            { value: result.style, className: "" },
+            { value: `${result.gross.toFixed(1)} WPM`, className: "numeric" },
+            { value: `${result.net.toFixed(1)} WPM`, className: "numeric" },
+            { value: `${result.accuracy.toFixed(1)}%`, className: "numeric" }
+          ];
+          for (const item of values) {
+            const cell = document.createElement("td");
+            cell.textContent = item.value;
+            if (item.className) cell.className = item.className;
+            row.append(cell);
+          }
+          records.append(row);
+        }
+        const best = state.history.reduce((maximum, result) => Math.max(maximum, result.net), 0);
+        $("personal-best").textContent = state.history.length ? `${best.toFixed(1)} WPM` : "— WPM";
+      }
+
+      function showMetric(label, value, featured = false) {
+        const card = document.createElement("div");
+        card.className = featured ? "card metric featured" : "card metric";
+        const title = document.createElement("span");
+        title.textContent = label;
+        const number = document.createElement("strong");
+        number.textContent = value;
+        card.append(title, number);
+        $("metrics").append(card);
+      }
+
+      function finishTest(message = "Practice complete.") {
+        if (!state.active) return;
+        state.active = false;
+        window.clearInterval(state.interval);
+        const typed = $("typing").value;
+        const reference = $("typing").dataset.reference || "";
+        const elapsedMs = Math.max(1_000, Math.min(Date.now(), state.deadline) - state.startedAt);
+        const minutes = elapsedMs / 60_000;
+        const alignment = editDistancePrefix(reference, typed);
+        const gross = typed.length / 5 / minutes;
+        const net = Math.max(0, typed.length - alignment.errors) / 5 / minutes;
+        const accuracy = typed.length ? Math.max(0, 1 - alignment.errors / Math.max(1, alignment.end, typed.length)) * 100 : 0;
+        $("typing").disabled = true;
+        $("source").disabled = false;
+        $("pick").disabled = false;
+        $("preset").disabled = false;
+        $("duration").disabled = false;
+        $("random").disabled = false;
+        $("backspace").disabled = false;
+        $("submit").disabled = true;
+        $("timer-caption").textContent = "Finished";
+        $("clock").textContent = formatTime(Math.max(0, (state.deadline - Date.now()) / 1000));
+        $("timer-hud").classList.remove("urgent");
+        $("practice-instruction").textContent = message;
+        $("status").textContent = `${typed.length.toLocaleString()} characters typed`;
+        $("result-title").textContent = typed.length ? "Nice work showing up." : "Every practice starts somewhere.";
+        $("result-summary").textContent = `${currentPreset().name} · ${selectedPassage().title}`;
+        $("metrics").replaceChildren();
+        showMetric("Net speed", `${net.toFixed(1)} WPM`, true);
+        showMetric("Gross speed", `${gross.toFixed(1)} WPM`);
+        showMetric("Accuracy", `${accuracy.toFixed(1)}%`);
+        showMetric("Character errors", alignment.errors.toLocaleString());
+        renderDiff(reference, typed, alignment.end);
+        $("results").hidden = false;
+
+        const result = {
+          date: new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }),
+          style: currentPreset().name,
+          gross,
+          net,
+          accuracy
+        };
+        state.history.unshift(result);
+        state.history = state.history.slice(0, 12);
+        saveHistory();
+        renderHistory();
+      }
+
+      $("preset").addEventListener("change", () => updatePassages());
+      $("pick").addEventListener("change", () => {
+        $("source").value = selectedPassage().text;
+        updateCount();
+      });
+      $("random").addEventListener("click", () => {
+        const passages = currentPassages();
+        const current = Number($("pick").value);
+        let next = Math.floor(Math.random() * passages.length);
+        if (passages.length > 1 && next === current) next = (next + 1) % passages.length;
+        $("pick").value = String(next);
+        $("source").value = passages[next].text;
+        updateCount();
+      });
+      $("source").addEventListener("input", updateCount);
+      $("duration").addEventListener("change", () => {
+        if (!state.active) $("clock").textContent = formatTime(Number($("duration").value) * 60);
+      });
+      $("start").addEventListener("click", startTest);
+      $("submit").addEventListener("click", () => finishTest());
+      $("again").addEventListener("click", () => {
+        $("results").hidden = true;
+        $("typing").value = "";
+        $("typing").disabled = true;
+        $("given-passage").hidden = true;
+        $("practice-title").textContent = "Ready when you are";
+        $("practice-instruction").textContent = "Your passage will appear above. Start whenever you feel ready.";
+        $("timer-caption").textContent = "Ready";
+        $("clock").textContent = formatTime(Number($("duration").value) * 60);
+        $("status").textContent = "Choose a passage above to begin.";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+      $("clear").addEventListener("click", () => {
+        state.history = [];
+        saveHistory();
+        renderHistory();
+      });
+      $("typing").addEventListener("input", () => {
+        if (state.active) $("status").textContent = `${$("typing").value.length.toLocaleString()} characters typed`;
+      });
+      $("typing").addEventListener("keydown", event => {
+        if (!state.active) return;
+        if (event.key === "Backspace" || event.key === "Delete") {
+          if (!$("typing").dataset.backspace || $("typing").dataset.backspace === "false") event.preventDefault();
+          else state.backspaces++;
+        }
+        if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) event.preventDefault();
+      });
+      $("typing").addEventListener("paste", event => event.preventDefault());
+      $("typing").addEventListener("drop", event => event.preventDefault());
+
+      updatePassages();
+      renderHistory();
+    })();
+  </script>
+</body>
+</html>
